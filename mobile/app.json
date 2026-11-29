@@ -1,0 +1,64 @@
+{
+  "expo": {
+    "name": "BoloKhata",
+    "slug": "bolokhata",
+    "scheme": "bolokhata",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.bolokhata.app",
+      "infoPlist": {
+        "NSMicrophoneUsageDescription": "BoloKhata listens when you tap the mic so you can create bills, record payments and ask questions by speaking."
+      }
+    },
+    "android": {
+      "package": "com.bolokhata.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#0F766E",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "permissions": [
+        "android.permission.RECORD_AUDIO"
+      ],
+      "predictiveBackGestureEnabled": false,
+      "versionCode": 1
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-router",
+        {
+          "asyncRoutes": false
+        }
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": "BoloKhata listens when you tap the mic so you can create bills, record payments and ask questions by speaking."
+        }
+      ],
+      "expo-secure-store",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": false
+    },
+    "extra": {
+      "apiUrl": "http://192.168.1.10:4000"
+    }
+  }
+}
