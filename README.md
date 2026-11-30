@@ -9,7 +9,11 @@ bolokhata/
 ```
 
 ## Quick start (about 5 minutes)
-
+### For Android apk download use the below link
+https://expo.dev/accounts/ankithac20/projects/bolokhata/builds/8a73b934-996d-41ec-8a11-a41bb10a6ca8
+username: 9999999999
+password: demo123
+use there credentials for review purpose
 ### Hackathon reviewer: one command, no keys
 
 From the repository root, run:
