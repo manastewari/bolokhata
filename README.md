@@ -16,7 +16,8 @@ username: 9999999999
 
 password: demo123
 
-use there credentials for review purpose
+use there credentials for review purpose or create a new account 
+
 ### Hackathon reviewer: one command, no keys
 
 From the repository root, run:
