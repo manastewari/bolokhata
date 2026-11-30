@@ -22,7 +22,9 @@ before(async () => {
   });
   await new Promise((r) => mock.listen(0, r));
   process.env.NODE_ENV = 'test';
+  process.env.AI_PROVIDER = 'rules';
   process.env.WISPR_API_KEY = 'test-key';
+  process.env.VOICE_PROVIDER = 'wispr';
   process.env.WISPR_API_URL = `http://127.0.0.1:${mock.address().port}/api`;
   process.env.ANTHROPIC_API_KEY = '';
 });

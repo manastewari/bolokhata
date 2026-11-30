@@ -1,0 +1,17 @@
+.git
+**/node_modules
+**/.env
+**/.env.*
+**/data
+**/*.db*
+**/.expo
+mobile/android
+mobile/ios
+**/dist
+output
+tmp
+submission
+**/*.mp4
+**/*.apk
+**/*.keystore
+**/*.jks

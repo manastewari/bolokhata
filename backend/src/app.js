@@ -1,12 +1,13 @@
 import express from 'express';
 import helmet from 'helmet';
+import path from 'node:path';
 import api from './routes/api.js';
 import pub from './routes/public.js';
 
-export function createApp() {
+export function createApp({ webRoot = process.env.WEB_ROOT } = {}) {
   const app = express();
   app.set('trust proxy', 1);
-  app.use(helmet({ contentSecurityPolicy: { directives: { 'form-action': ["'self'", 'https://*.razorpay.com'] } } }));
+  app.use(helmet({ contentSecurityPolicy: { directives: { 'form-action': ["'self'", 'https://*.razorpay.com'], 'script-src': ["'self'", "'unsafe-inline'"], 'upgrade-insecure-requests': null } } }));
   // Webhook needs the raw body, so mount public routes before the JSON parser
   app.use(pub);
   // CORS for the web build of the app (auth is a bearer token, no cookies)
@@ -16,7 +17,16 @@ export function createApp() {
     next();
   });
   app.use('/api', express.json({ limit: '1mb' }), api);
-  app.get('/', (req, res) => res.json({ name: 'BoloKhata API', docs: '/api/health' }));
+  if (webRoot) {
+    const root = path.resolve(webRoot);
+    app.use(express.static(root));
+    app.get('*', (req, res, next) => {
+      if (/^\/(api|r|pay|webhooks)(\/|$)/.test(req.path) || path.extname(req.path)) return next();
+      res.sendFile(path.join(root, 'index.html'));
+    });
+  } else {
+    app.get('/', (req, res) => res.json({ name: 'BoloKhata API', docs: '/api/health' }));
+  }
 
   // eslint-disable-next-line no-unused-vars
   app.use((err, req, res, next) => {

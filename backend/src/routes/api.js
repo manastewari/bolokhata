@@ -9,7 +9,8 @@ import * as ledger from '../services/ledger.js';
 import { AppError, normalizePhone } from '../services/ledger.js';
 import { computeBill, toPaise } from '../services/billing.js';
 import { handleUtterance, confirmBill, applyBillUpdate, upiQr } from '../services/voice.js';
-import { transcribe, wisprConfigured } from '../services/wispr.js';
+import { transcribe, voiceStatus } from '../services/transcription.js';
+import { understandingProvider } from '../services/aiExtractor.js';
 import { createPaymentLink, paymentProvider } from '../services/payments.js';
 import { sendReceipt, sendPaymentReceived, sendReminder, notify } from '../services/messaging.js';
 import { runReminders } from '../services/scheduler.js';
@@ -24,14 +25,21 @@ const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: isTest ? 1000 :
 r.get('/health', (req, res) => res.json({
   ok: true,
   integrations: {
-    voice: wisprConfigured() ? 'wispr_flow' : 'wispr_flow_not_configured',
-    ai: config.ai.anthropicKey ? 'claude' : 'rules_only',
+    voice: voiceStatus(),
+    ai: understandingProvider() === 'rules' ? 'rules_only' : understandingProvider(),
     payments: paymentProvider(),
     messaging: config.messaging.provider,
   },
 }));
 
 // ---------- Auth
+r.post('/auth/demo', authLimiter, (req, res) => {
+  if (!config.demoMode) return res.status(404).json({ error: 'Demo login is disabled' });
+  const shop = getDb().prepare('SELECT * FROM shops WHERE phone=?').get('9999999999');
+  if (!shop) return res.status(503).json({ error: 'Demo shop is not ready' });
+  res.json({ token: signToken(shop), shop: publicShop(shop) });
+});
+
 r.post('/auth/register', authLimiter, wrap(async (req, res) => {
   const { owner_name, shop_name, phone, password, email, address, upi_id, ui_language } = req.body || {};
   const p = normalizePhone(phone);
@@ -78,13 +86,21 @@ r.patch('/me', wrap(async (req, res) => {
 }));
 
 // ---------- Voice
-r.post('/voice/transcribe', upload.single('audio'), wrap(async (req, res) => {
-  if (!req.file) throw new AppError(400, 'No audio uploaded (field "audio")');
+function transcriptionContext(req) {
   const db = getDb();
   const names = db.prepare('SELECT name FROM customers WHERE shop_id=?').all(req.shopId).map((x) => x.name);
-  const items = db.prepare('SELECT name, COUNT(*) n FROM bill_items i JOIN bills b ON b.id=i.bill_id WHERE b.shop_id=? GROUP BY lower(name) ORDER BY n DESC LIMIT 150').all(req.shopId).map((x) => x.name);
-  const langs = req.body.languages ? String(req.body.languages).split(',').filter(Boolean) : JSON.parse(req.shop.languages || '[]');
-  const out = await transcribe(req.file.buffer, { languages: langs, dictionary: [...names, ...items, 'udhaar', 'khata', 'UPI'], shopkeeperName: req.shop.owner_name, userId: `shop-${req.shopId}` });
+  const items = db.prepare('SELECT i.name, COUNT(*) n FROM bill_items i JOIN bills b ON b.id=i.bill_id WHERE b.shop_id=? GROUP BY lower(i.name) ORDER BY n DESC LIMIT 150').all(req.shopId).map((x) => x.name);
+  return {
+    filename: req.file.originalname,
+    languages: req.body.languages ? String(req.body.languages).split(',').map((s) => s.trim()).filter(Boolean) : JSON.parse(req.shop.languages || '[]'),
+    dictionary: [...names, ...items, 'udhaar', 'khata', 'UPI'],
+    shopkeeperName: req.shop.owner_name,
+    userId: `shop-${req.shopId}`,
+  };
+}
+r.post('/voice/transcribe', upload.single('audio'), wrap(async (req, res) => {
+  if (!req.file) throw new AppError(400, 'No audio uploaded (field "audio")');
+  const out = await transcribe(req.file.buffer, transcriptionContext(req));
   res.json(out);
 }));
 
@@ -96,11 +112,8 @@ r.post('/voice/turn', wrap(async (req, res) => {
 /** Audio in → transcript → turn, in one request */
 r.post('/voice/turn-audio', upload.single('audio'), wrap(async (req, res) => {
   if (!req.file) throw new AppError(400, 'No audio uploaded');
-  const db = getDb();
-  const names = db.prepare('SELECT name FROM customers WHERE shop_id=?').all(req.shopId).map((x) => x.name);
-  const langs = JSON.parse(req.shop.languages || '[]');
-  const tr = await transcribe(req.file.buffer, { languages: langs, dictionary: names, shopkeeperName: req.shop.owner_name, userId: `shop-${req.shopId}` });
   const session = req.body.session ? JSON.parse(req.body.session) : {};
+  const tr = await transcribe(req.file.buffer, transcriptionContext(req));
   res.json({ ...(await handleUtterance(req.shopId, { transcript: tr.text, session, lang: req.body.lang })), transcript: tr.text, detected_language: tr.detected_language });
 }));
 

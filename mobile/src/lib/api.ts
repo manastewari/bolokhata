@@ -2,8 +2,11 @@ import Constants from 'expo-constants';
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-const DEFAULT_URL: string =
+const CONFIGURED_URL: string =
   process.env.EXPO_PUBLIC_API_URL || (Constants.expoConfig?.extra as { apiUrl?: string } | undefined)?.apiUrl || 'http://localhost:4000';
+const DEFAULT_URL = CONFIGURED_URL === 'same-origin'
+  ? (Platform.OS === 'web' && typeof window !== 'undefined' ? window.location.origin : 'http://localhost:4000')
+  : CONFIGURED_URL;
 
 let baseUrl = DEFAULT_URL;
 let token: string | null = null;
@@ -24,7 +27,7 @@ const store = {
 export async function loadStoredSession() {
   const [t, u] = await Promise.all([store.get('bk_token'), store.get('bk_server')]);
   token = t;
-  if (u) baseUrl = u;
+  if (u && CONFIGURED_URL !== 'same-origin') baseUrl = u;
   return { token: t, server: baseUrl };
 }
 export async function setToken(t: string | null) {
@@ -72,13 +75,16 @@ export async function api<T = any>(path: string, opts: { method?: string; body?:
   return data as T;
 }
 
-/** Upload a recorded clip (file URI) for Wispr Flow transcription */
+/** Upload a recorded clip (file URI) for server-side transcription. */
 export async function uploadAudio(path: string, uri: string, fields: Record<string, string> = {}) {
   const form = new FormData();
   const name = uri.split('/').pop() || 'clip.m4a';
   if (Platform.OS === 'web') {
     const blob = await (await fetch(uri)).blob();
-    form.append('audio', blob, name);
+    // Browser blob URLs contain a UUID, not an audio filename/extension.
+    const mime = blob.type.split(';')[0].toLowerCase();
+    const extension = mime.includes('mp4') ? 'm4a' : mime.includes('ogg') ? 'ogg' : mime.includes('wav') ? 'wav' : 'webm';
+    form.append('audio', blob, `clip.${extension}`);
   } else {
     // React Native FormData file part
     form.append('audio', { uri, name, type: name.endsWith('.webm') ? 'audio/webm' : 'audio/m4a' } as any);

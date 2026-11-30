@@ -24,3 +24,7 @@ mobile/dist/
 demo/dist/
 
 .DS_Store
+
+# Local rendering and recording intermediates
+tmp/
+output/video/

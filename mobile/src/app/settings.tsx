@@ -37,7 +37,7 @@ export default function Settings() {
           {LANGS.map((l) => <Chip key={l.code} label={l.label} active={shop.ui_language === l.code} onPress={() => save({ ui_language: l.code })} />)}
         </View>
         <Text style={[T.h3, { marginTop: 6 }]}>{t('speechLanguages')}</Text>
-        <Text style={T.small}>Wispr Flow is told to expect these. Pick 2 for mixed speech like Hinglish.</Text>
+        <Text style={T.small}>Voice transcription uses these languages. Pick 2 for mixed speech like Hinglish.</Text>
         <View style={{ flexDirection: 'row', gap: 8, flexWrap: 'wrap' }}>
           {SPEECH_LANGS.map((l) => <Chip key={l.code} label={l.label} active={shop.languages?.includes(l.code)} onPress={() => toggleSpeech(l.code)} />)}
         </View>
@@ -70,8 +70,8 @@ export default function Settings() {
         <Text style={T.h3}>{t('integrations')}</Text>
         {integ ? (
           <>
-            <Text style={T.body}>🎙 Voice: {integ.voice === 'wispr_flow' ? 'Wispr Flow ✓' : 'Wispr Flow key missing on server – use “Type instead”'}</Text>
-            <Text style={T.body}>🧠 Understanding: {integ.ai === 'claude' ? 'Claude AI ✓' : 'Built-in rules (add ANTHROPIC_API_KEY for better accuracy)'}</Text>
+            <Text style={T.body}>🎙 Voice: {integ.voice === 'openai' ? 'OpenAI ✓' : integ.voice === 'wispr_flow' ? 'Wispr Flow ✓' : integ.voice === 'browser_demo' ? 'Browser demo' : 'Voice not configured on server – use “Type instead”'}</Text>
+            <Text style={T.body}>🧠 Understanding: {integ.ai === 'openai' ? 'OpenAI ✓' : integ.ai === 'claude' ? 'Claude AI ✓' : 'Built-in rules (limited language support)'}</Text>
             <Text style={T.body}>💳 Payments: {integ.payments === 'razorpay' ? 'Razorpay ✓' : 'SIMULATED gateway'}</Text>
             <Text style={T.body}>💬 SMS/WhatsApp: {integ.messaging === 'twilio' ? 'Twilio ✓' : 'SIMULATED (outbox only)'}</Text>
           </>

@@ -120,14 +120,14 @@ export async function handleUtterance(shopId, input) {
   const transcript = String(input.transcript || '').trim();
   if (!transcript) return { intent: 'unknown', reply: t(lang, 'r_not_understood'), session };
 
-  const it = await interpret(transcript, { draft, pending, customers, items });
+  const it = await interpret(transcript, { draft, pending, action, customers, items });
   const base = { interpretation: { intent: it.intent, source: it.source, ...(it.ai_error ? { ai_error: it.ai_error } : {}) }, transcript };
 
   // ----- A pending non-bill action (payment / expense / add customer) being completed or confirmed
   if (action && !draft) {
     if (it.intent === 'cancel') return { ...base, intent: 'cancel', reply: t(lang, 'r_cancelled'), session: {} };
     const merged = structuredClone(action);
-    if (it.intent === 'confirm' || /^(yes|haan|ha|ok|okay|confirm|save|theek|sahi|ಹೌದು|சரி|हाँ|हां)/i.test(transcript)) {
+    if (it.intent === 'confirm' || (it.source === 'rules' && /^(yes|haan|ha|ok|okay|confirm|save|theek|sahi|ಹೌದು|சரி|हाँ|हां)[.!।\s]*$/i.test(transcript))) {
       return executeAction(shopId, merged, lang, base);
     }
     // fill missing fields from this utterance

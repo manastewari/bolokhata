@@ -1,0 +1,27 @@
+services:
+  app:
+    build: .
+    ports:
+      - "${APP_PORT:-3000}:3000"
+    environment:
+      PORT: "3000"
+      WEB_ROOT: /app/public
+      DB_PATH: /app/data/bolokhata.db
+      DEMO_MODE: "true"
+      PUBLIC_BASE_URL: "${PUBLIC_BASE_URL:-http://localhost:3000}"
+      OPENAI_API_KEY: "${OPENAI_API_KEY:-}"
+      VOICE_PROVIDER: openai
+      OPENAI_BILLING_MODEL: "${OPENAI_BILLING_MODEL:-gpt-6.2-sol}"
+      JWT_SECRET: "${JWT_SECRET:-local-hackathon-demo-only-not-for-real-shop-data}"
+    volumes:
+      - bolokhata-data:/app/data
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      start_period: 30s
+      retries: 4
+    restart: unless-stopped
+
+volumes:
+  bolokhata-data:

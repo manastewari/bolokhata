@@ -31,6 +31,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         if (token) {
           const r = await api<{ shop: Shop }>('/me');
           setShop(r.shop);
+        } else if (process.env.EXPO_PUBLIC_REVIEW_DEMO === '1') {
+          const r = await api<{ token: string; shop: Shop }>('/auth/demo', { body: {} });
+          await setToken(r.token);
+          setShop(r.shop);
         }
       } catch {
         // offline or expired – stay on login

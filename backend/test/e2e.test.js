@@ -9,6 +9,7 @@ import { createApp } from '../src/app.js';
 import { runReminders } from '../src/services/scheduler.js';
 import { computeBill } from '../src/services/billing.js';
 import { signPayload } from '../src/services/payments.js';
+import { config } from '../src/config.js';
 
 let app, auth;
 const S = { session: {} };
@@ -20,6 +21,7 @@ const turn = async (transcript) => {
 };
 
 before(async () => {
+  config.ai.provider = 'rules';
   initDb(':memory:');
   app = createApp();
   const res = await request(app).post('/api/auth/register').send({ owner_name: 'Ankit Sharma', shop_name: 'Sharma Kirana', phone: '98450 12345', password: 'secret123', upi_id: 'sharma@upi' });
